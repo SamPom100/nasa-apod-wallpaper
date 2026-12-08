@@ -309,7 +309,9 @@ def fetch_apod_from_science_api(target_date):
             if explanation.lower().startswith('explanation:'):
                 explanation = explanation[12:].strip()
 
-        if re.search(r'<(video|iframe)\b', content_html, re.IGNORECASE):
+        if re.search(r'<iframe\b', content_html, re.IGNORECASE):
+            media_type = 'embed'
+        elif re.search(r'<video\b', content_html, re.IGNORECASE):
             media_type = 'video'
         else:
             media_type = 'image' if full_res else 'other'
@@ -945,7 +947,7 @@ def backfill(days):
             print(f"  {date_str}: unavailable", flush=True)
             failed += 1
             continue
-        if data.get('media_type') != 'image' and not data.get('hdurl'):
+        if data.get('media_type') == 'embed' or (data.get('media_type') != 'image' and not data.get('hdurl')):
             print(f"  {date_str}: skipping ({data.get('media_type')})", flush=True)
             skipped_video += 1
             continue
@@ -1046,7 +1048,7 @@ def auto_backfill(days=7):
         if data is None:
             updated_checked[date_str] = "unavailable"
             continue
-        if data.get('media_type') != 'image' and not data.get('hdurl'):
+        if data.get('media_type') == 'embed' or (data.get('media_type') != 'image' and not data.get('hdurl')):
             updated_checked[date_str] = "video"
             continue
 

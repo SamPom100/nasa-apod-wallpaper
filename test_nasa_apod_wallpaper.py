@@ -414,14 +414,22 @@ class ScienceApiImageTest(unittest.TestCase):
 
 
 class ScienceApiVideoTest(unittest.TestCase):
-    def test_marks_embedded_video_days_as_video(self):
+    def fetch(self, content):
         response = json.dumps([{
             "title": {"rendered": "Launch"},
             "featured_image": {"file": "https://assets.science.nasa.gov/content/dam/a/poster.jpg"},
-            "content": {"rendered": "<figure><iframe src=\"https://www.youtube.com/embed/x\"></iframe></figure>"},
+            "content": {"rendered": content},
         }]).encode("utf-8")
         with mock.patch.object(apod.urllib.request, "urlopen", return_value=io.BytesIO(response)):
-            result = apod.fetch_apod_from_science_api("2026-08-23")
+            return apod.fetch_apod_from_science_api("2026-08-23")
+
+    def test_marks_embedded_player_days_as_embed(self):
+        result = self.fetch("<figure><iframe src=\"https://www.youtube.com/embed/x\"></iframe></figure>")
+
+        self.assertEqual("embed", result["media_type"])
+
+    def test_marks_hosted_video_days_as_video(self):
+        result = self.fetch("<figure><video src=\"https://assets.science.nasa.gov/content/dam/a/launch.mp4\"></video></figure>")
 
         self.assertEqual("video", result["media_type"])
 
@@ -487,6 +495,7 @@ class BackfillTest(unittest.TestCase):
         posts = {
             'video-still': {'media_type': 'video', 'hdurl': 'https://example.com/still.jpg'},
             'video-only': {'media_type': 'video', 'hdurl': None},
+            'embed-screenshot': {'media_type': 'embed', 'hdurl': 'https://example.com/player.jpg'},
         }
         now = apod.datetime(2026, 9, 13)
         with mock.patch.object(apod, 'cached_image_files', return_value=[]), \
@@ -495,7 +504,7 @@ class BackfillTest(unittest.TestCase):
                 mock.patch.object(apod, 'download_apod_image', return_value=Path('/tmp/still.jpg')) as download, \
                 mock.patch.object(apod, 'cleanup_old_images'):
             fake_datetime.now.return_value = now
-            apod.backfill(2)
+            apod.backfill(3)
 
         download.assert_called_once_with(posts['video-still'], '2026-09-13', exit_on_error=False)
 
