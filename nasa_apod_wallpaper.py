@@ -282,9 +282,10 @@ def fetch_apod_from_science_api(target_date):
     """Fetch APOD metadata for a date from the science.nasa.gov WordPress REST API."""
     try:
         print(f"Searching science.nasa.gov API for {target_date}...", flush=True)
+        day_before = (datetime.strptime(target_date, '%Y-%m-%d') - timedelta(days=1)).strftime('%Y-%m-%d')
         api_url = (
             f"{SCIENCE_NASA_API_URL}?"
-            f"categories=22766&after={target_date}T00:00:00&before={target_date}T23:59:59"
+            f"categories=22766&after={day_before}T23:59:59&before={target_date}T23:59:59"
         )
         req = urllib.request.Request(api_url, headers={'User-Agent': 'Mozilla/5.0'})
         with urllib.request.urlopen(req, timeout=15) as resp:
