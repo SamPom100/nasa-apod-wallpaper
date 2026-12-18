@@ -484,6 +484,9 @@ def image_download_urls(url, date_str):
 
 def download_apod_image(apod_data, date_str, exit_on_error=True):
     """Download the full-size APOD image, falling back to the science.nasa.gov API image."""
+    if date_str in load_config().get('rejected_dates', []):
+        print(f"The APOD for {date_str} is in rejected_dates. Skip the download.")
+        return None
     tried = set()
 
     def download_from(source_url):

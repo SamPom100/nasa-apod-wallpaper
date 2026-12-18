@@ -44,6 +44,16 @@ GIF_IMAGE = base64.b64decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAA
 
 
 class DownloadApodImageTest(unittest.TestCase):
+    def test_skips_rejected_date(self):
+        data = {"hdurl": "https://example.com/full.jpg"}
+
+        with mock.patch.object(apod, "load_config", return_value={"rejected_dates": ["2026-12-18"]}), \
+                mock.patch.object(apod, "download_image") as download_image:
+            result = apod.download_apod_image(data, "2026-12-18")
+
+        self.assertIsNone(result)
+        download_image.assert_not_called()
+
     def test_uses_website_full_image_when_hd_url_fails(self):
         expected_path = Path("/tmp/apod_2026-08-20.jpeg")
         data = {
